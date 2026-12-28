@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>관리자 대시보드 — 흐름</title>
+<style>
+  body { font-family: system-ui, sans-serif; color: #222; background: #f4f4f4; margin: 0; padding: 32px; line-height: 1.6; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 12px; }
+  .lead { color: #555; margin: 0 0 24px; }
+  .flow { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .step { background: #fff; border: 1px solid #bbb; border-radius: 8px; padding: 14px 16px; width: 250px; }
+  .step b { display: block; margin-bottom: 6px; }
+  .arrow { align-self: center; font-size: 22px; color: #888; }
+  .err { border-style: dashed; background: #fafafa; }
+  .mock { background: #fff; border: 1px solid #999; border-radius: 10px; width: 420px; padding: 24px; }
+  .mock h3 { margin: 0 0 4px; font-size: 20px; }
+  .muted { color: #777; font-size: 13px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .card { border: 1px solid #bbb; border-radius: 8px; padding: 10px 12px; }
+  .card .v { font-size: 22px; font-weight: 600; }
+  .bar { height: 8px; background: #ddd; border-radius: 4px; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: #777; border-radius: 4px; }
+  .spark { display: flex; gap: 4px; align-items: flex-end; height: 40px; margin-top: 6px; }
+  .spark i { flex: 1; background: #999; }
+  table { border-collapse: collapse; background: #fff; }
+  td, th { border: 1px solid #ccc; padding: 8px 10px; vertical-align: top; text-align: left; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>관리자 대시보드 — 사용자 흐름</h1>
+<p class="lead">Cloudflare 대시보드 대신 필요한 숫자만 한 화면에 모은다. 운영자 계정(<code>ADMIN_USER_IDS</code> 에 든 user id)만 볼 수 있고, 보기만 한다. 차단·주의는 지금처럼 <code>scripts/admin-*.mjs</code></p>
+
+<h2>1. 입구 → 단계 → 분기</h2>
+<div class="flow">
+  <div class="step"><b>입구 · 주소 직접</b><code>rawdoc.app/admin</code> 을 북마크로 연다(폰 포함). 앱 메뉴에는 링크가 없다(D1)</div>
+  <div class="arrow">→</div>
+  <div class="step"><b>Worker 가 세션 확인</b>로그인 세션의 user id 가 <code>ADMIN_USER_IDS</code> 에 있으면 통과</div>
+  <div class="arrow">→</div>
+  <div class="step"><b>숫자 읽기</b>D1 한 번의 batch: 사용자 수·7일 가입·문서 수·본문 합·첨부 합. D1 용량은 그 결과의 <code>meta.size_after</code></div>
+  <div class="arrow">→</div>
+  <div class="step"><b>화면</b>서버가 그린 HTML 한 장(스크립트 없음). 새로 보기 = 새로고침</div>
+</div>
+<div class="flow" style="margin-top:16px">
+  <div class="step err"><b>로그아웃 상태</b><code>/login</code> 으로 보내고, 로그인 뒤 <code>/admin</code> 으로 돌아온다</div>
+  <div class="step err"><b>운영자가 아닌 계정</b>404 — 일반 "없는 페이지" 와 똑같이. 관리자 화면이 있다는 것도 알리지 않는다(D2)</div>
+  <div class="step err"><b>기능 꺼짐</b>비밀 <code>ADMIN_USER_IDS</code> 가 없으면 누구에게나 404</div>
+  <div class="step err"><b>D1 읽기 실패</b>500 + 「숫자를 읽지 못했습니다. 잠시 뒤 새로고침하세요.」</div>
+</div>
+
+<h2>2. 화면 (그레이 스케일)</h2>
+<div class="mock">
+  <h3>관리자</h3>
+  <div class="muted">2026-12-28 14:05 기준 · 새로고침하면 다시 읽음</div>
+  <div class="cards">
+    <div class="card"><div class="muted">사용자</div><div class="v">1,284명</div><div class="muted">오늘 가입 6</div></div>
+    <div class="card"><div class="muted">최근 7일 가입</div><div class="v">41명</div><div class="spark"><i style="height:30%"></i><i style="height:55%"></i><i style="height:40%"></i><i style="height:90%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:45%"></i></div></div>
+    <div class="card"><div class="muted">DB (D1)</div><div class="v">38.2 MB</div><div class="bar"><i style="width:8%"></i></div><div class="muted">500 MB 중 8% · 462 MB 남음</div></div>
+    <div class="card"><div class="muted">첨부 (R2)</div><div class="v">1.9 GB</div><div class="bar"><i style="width:19%"></i></div><div class="muted">10 GB 중 19% · 8.1 GB 남음</div></div>
+    <div class="card"><div class="muted">문서</div><div class="v">9,812개</div><div class="muted">본문 합계 27.4 MB</div></div>
+  </div>
+</div>
+
+<h2>3. 정할 것</h2>
+<table>
+  <tr><th>#</th><th>질문</th><th>추천</th></tr>
+  <tr><td>D1</td><td>입구를 어디에 두나</td><td>주소만(북마크). 메뉴 링크를 두려면 <code>/api/me</code> 가 "운영자인지" 를 알려야 하고, 그만큼 노출 면이 늘어남</td></tr>
+  <tr><td>D2</td><td>운영자가 아닌 계정에 무엇을 보이나</td><td>404. 403 이면 관리자 화면이 있다는 사실이 드러남</td></tr>
+  <tr><td>D3</td><td>화면을 어떻게 그리나</td><td>Worker 가 그리는 HTML 한 장(로그인 화면처럼). 앱 번들·App.tsx·PWA 캐시를 건드리지 않음</td></tr>
+  <tr><td>D4</td><td>한도 값</td><td>D1 500 MB(무료, DB 하나), R2 10 GB(무료)를 코드 상수로. 유료로 바꾸면 상수 한 줄 수정</td></tr>
+  <tr><td>D5</td><td>R2 용량을 무엇으로 재나</td><td>D1 <code>attachments.size</code> 합계. R2 를 직접 세는 API 는 Worker 에 없음(목록을 다 훑어야 함). 정리 중인 삭제 대기분만큼 실제보다 조금 작을 수 있음</td></tr>
+  <tr><td>D6</td><td>내 user id 는 어떻게 넣나</td><td>배포 전에 <code>npx wrangler secret put ADMIN_USER_IDS</code>. id 는 <code>admin-usage</code> 스크립트에 이메일로 찾는 한 줄을 더해 확인</td></tr>
+</table>
+</body>
+</html>
