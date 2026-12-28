@@ -1,7 +1,7 @@
 // /admin 숫자 읽기와 화면 값 (specs/features/F-4019.md A5~A7)
 import { describe, expect, it } from 'vitest'
 import { asD1, openTestDb } from '../../worker/testD1'
-import { adminView, D1_LIMIT_BYTES, formatBytes, quotaView, R2_LIMIT_BYTES, readAdminStats, type AdminStats } from '../../worker/adminStats'
+import { adminView, D1_LIMIT_BYTES, formatBytes, parseRange, quotaView, R2_LIMIT_BYTES, readAdminStats, type AdminStats } from '../../worker/adminStats'
 
 const DAY = 86_400_000
 const at = (iso: string) => Date.parse(iso)
@@ -28,22 +28,46 @@ describe('F-4019 A5 날짜 7칸', () => {
     expect(read.users).toBe(5)
     expect(read.signups).toEqual([1, 0, 1, 0, 0, 0, 2])
     const view = adminView(read, now)
-    expect(view.week.days.map((d) => d.label)).toEqual(['12-22', '12-23', '12-24', '12-25', '12-26', '12-27', '12-28'])
-    expect(view.week.days.map((d) => d.count)).toEqual([1, 0, 1, 0, 0, 0, 2])
-    expect(view.week.total).toBe('4명')
+    expect(view.signups.days.map((d) => d.label)).toEqual(['12-22', '12-23', '12-24', '12-25', '12-26', '12-27', '12-28'])
+    expect(view.signups.days.map((d) => d.count)).toEqual([1, 0, 1, 0, 0, 0, 2])
+    expect(view.signups.total).toBe('4명')
     expect(view.users.today).toBe('오늘 가입 2')
   })
 
   it('막대 높이는 최대값 대비, 전부 0 이면 모두 0', () => {
     const view = adminView(stats({ signups: [1, 0, 2, 0, 4, 0, 0] }), now)
-    expect(view.week.days.map((d) => d.heightPct)).toEqual([25, 0, 50, 0, 100, 0, 0])
-    expect(adminView(stats(), now).week.days.map((d) => d.heightPct)).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect(view.signups.days.map((d) => d.heightPct)).toEqual([25, 0, 50, 0, 100, 0, 0])
+    expect(adminView(stats(), now).signups.days.map((d) => d.heightPct)).toEqual([0, 0, 0, 0, 0, 0, 0])
   })
 
   it('월 경계를 넘는 7일도 UTC 날짜로 센다', () => {
     const view = adminView(stats(), at('2027-01-02T00:00:00Z'))
-    expect(view.week.days.map((d) => d.label)).toEqual(['12-27', '12-28', '12-29', '12-30', '12-31', '01-01', '01-02'])
+    expect(view.signups.days.map((d) => d.label)).toEqual(['12-27', '12-28', '12-29', '12-30', '12-31', '01-01', '01-02'])
     expect(DAY).toBe(86_400_000)
+  })
+
+  it('90일을 고르면 90칸, 첫날 0시 전 가입은 빠진다', async () => {
+    const db = openTestDb()
+    const first = at('2026-12-28T00:00:00Z') - 89 * DAY
+    insertUser(db, 'a', first - 1)
+    insertUser(db, 'b', first)
+    insertUser(db, 'c', at('2026-12-28T23:00:00Z'))
+    const read = await readAdminStats(asD1(db), now, 90)
+    expect(read.signups).toHaveLength(90)
+    expect([read.signups[0], read.signups[89]]).toEqual([1, 1])
+    const view = adminView(read, now)
+    expect(view.signups).toMatchObject({ range: 90, total: '2명' })
+    expect([view.signups.days[0].label, view.signups.days[89].label]).toEqual(['09-30', '12-28'])
+    expect(view.users.today).toBe('오늘 가입 1')
+  })
+
+  it('가장 많은 날 — 같으면 최근 날, 가입이 없으면 없음', () => {
+    expect(adminView(stats({ signups: [3, 0, 3, 0, 1, 0, 0] }), now).signups.peak).toBe('가장 많은 날 12-24 · 3명')
+    expect(adminView(stats(), now).signups.peak).toBeNull()
+  })
+
+  it('parseRange 는 30·90 만 받고 나머지는 7', () => {
+    expect(['30', '90', '7', null, '', '365', '30x', '-1'].map(parseRange)).toEqual([30, 90, 7, 7, 7, 7, 7, 7])
   })
 })
 

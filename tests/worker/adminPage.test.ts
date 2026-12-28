@@ -15,8 +15,9 @@ function makeEnv(over: { ids?: string; batch?: () => Promise<unknown> } = {}) {
   const batch = vi.fn(
     over.batch ??
       (async () => [
-        { results: [{ users: 1234, d0: 1, d1: 0, d2: 0, d3: 0, d4: 0, d5: 0, d6: 2, bytes: 1_500_000, docs: 2345 }], meta: { size_after: 38_200_000 } },
+        { results: [{ users: 1234, bytes: 1_500_000, docs: 2345 }], meta: { size_after: 38_200_000 } },
         { results: [{ total: 1_900_000_000 }], meta: {} },
+        { results: [{ day: 0, n: 1 }, { day: 6, n: 2 }], meta: {} },
       ]),
   )
   const prepare = vi.fn(() => ({ bind: () => ({}) }))
@@ -128,6 +129,18 @@ describe('F-4019 A3 화면', () => {
     expect(html).not.toContain('<script')
     expect(html).not.toContain(OPERATOR.email)
     expect(html).not.toContain(OPERATOR.id)
+    expect(html).toContain('<a href="/admin" aria-current="page">7일</a>')
+  })
+
+  it('?days=30 은 30일을 고르고, 모르는 값은 7일이며 응답에 옮기지 않는다', async () => {
+    getUserMock.mockResolvedValue(OPERATOR)
+    const at30 = await (await handleAdminPage(new Request(`${ORIGIN}/admin?days=30`), makeEnv({ ids: OPERATOR.id }).env)).text()
+    expect(at30).toContain('<a href="/admin?days=30" aria-current="page">30일</a>')
+    expect(at30).toContain('최근 30일 가입')
+    expect(at30.match(/class="admin-bar"/g)).toHaveLength(30)
+    const odd = await (await handleAdminPage(new Request(`${ORIGIN}/admin?days=%3Cb%3E`), makeEnv({ ids: OPERATOR.id }).env)).text()
+    expect(odd).toContain('최근 7일 가입')
+    expect(odd).not.toContain('<b>')
   })
 })
 
