@@ -36,6 +36,8 @@ flowchart LR
   cli(["터미널 rawdoc login"]) --> clilogin["앱 #/cli-login/…<br/>S-9 F-2021"]
   clilogin -. "로그아웃 상태" .-> login
   limits["/limits<br/>쓰기 한도 안내 F-2147"]
+  admin["/admin<br/>관리자 합계 보기 F-4019"] -. "로그아웃 상태" .-> login
+  login -- "로그인 후 /admin" --> admin
   mcpapp(["바깥 앱 (원격 MCP) F-4008"]) -- "연결 시작" --> login
   login -- "앱 연결 이어가기 F-4010" --> consent["/oauth/consent<br/>앱 연결 동의 F-4010"]
   consent -- "허용·거부" --> mcpapp
@@ -254,6 +256,7 @@ mindmap
       사용법 글·도움말
       체인지로그·약관
       쓰기 한도 /limits F-2147
+    관리자 /admin F-4019
 ```
 
 ## 6. 폭 구간 — 화면이 바뀌는 경계

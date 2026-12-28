@@ -489,6 +489,9 @@ describe('F-2033 U12 wrangler.jsonc 계약', () => {
     expect(config.compatibility_flags).toContain('nodejs_compat')
     expect(config.assets.run_worker_first).toContain('/login')
     expect(config.assets.run_worker_first).toContain('/limits')
+    // F-4019 — /admin 은 Worker 가 먼저 받고, 선택 비밀이라 required 밖
+    expect(config.assets.run_worker_first).toContain('/admin')
+    expect(config.secrets.required).not.toContain('ADMIN_USER_IDS')
     expect(config.assets.run_worker_first).toContain('/.well-known/*')
     expect(config.assets.run_worker_first).toContain('/oauth/*')
     // F-4011 — /mcp 는 F-3030 분기, OpenAI 도메인 확인 비밀은 선택이라 required 밖

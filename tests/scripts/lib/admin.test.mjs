@@ -698,3 +698,31 @@ describe('admin-usage GitHub 줄 (G9)', () => {
     assert.ok(prints.some((l) => l.startsWith('오늘 쓰기 많은 순')))
   })
 })
+
+describe('admin-usage <email> (F-4019 A10)', () => {
+  it('id 줄 하나만 찍고 0', async () => {
+    const calls = []
+    const prints = []
+    const created = Date.parse('2026-09-24T10:00Z')
+    const exec = fakeExecFactory([['SELECT id, email, created_at, write_day', [{ id: 'uuid-1', email: 'a@x.com', created_at: created }]]], calls)
+    const code = await runAdmin('usage', ['A@x.com'], { exec, now: () => 1000, print: (l) => prints.push(l) })
+    assert.equal(code, 0)
+    assert.equal(calls.length, 1)
+    assert.deepEqual(prints.slice(1), ['id uuid-1 · 가입 2026-09-24'])
+  })
+
+  it('없는 이메일은 3', async () => {
+    const prints = []
+    const exec = fakeExecFactory([['SELECT id, email, created_at, write_day', []]], [])
+    const code = await runAdmin('usage', ['nobody@x.com'], { exec, now: () => 1000, print: (l) => prints.push(l) })
+    assert.equal(code, 3)
+    assert.ok(prints.includes('계정이 없습니다: nobody@x.com'))
+  })
+
+  it('이메일 둘은 인자 오류, 이메일 없이는 지금 그대로', async () => {
+    const prints = []
+    const exec = fakeExecFactory([], [])
+    assert.equal(await runAdmin('usage', ['a@x.com', 'b@x.com'], { exec, now: () => 1000, print: (l) => prints.push(l) }), 2)
+    assert.equal(parseAdminArgs('usage', []).email, null)
+  })
+})

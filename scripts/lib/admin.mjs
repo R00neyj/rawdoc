@@ -191,7 +191,8 @@ export function parseAdminArgs(command, argv) {
 
   if (command === 'usage') {
     if (opts.yes) throw new AdminError('usage', 'usage 는 --yes 를 받지 않습니다')
-    if (positional.length) throw new AdminError('usage', `알 수 없는 인자: ${positional[0]}`)
+    if (positional.length > 1) throw new AdminError('usage', `알 수 없는 인자: ${positional[1]}`)
+    if (positional.length) opts.email = normalizeEmail(positional[0])
     return opts
   }
 
@@ -211,7 +212,7 @@ export function parseAdminArgs(command, argv) {
 }
 
 const USAGE_ARGS = {
-  usage: '[--top N] [--local [--persist-to 경로]]',
+  usage: '[<email>] [--top N] [--local [--persist-to 경로]]',
   block: '<email> [--yes] [--local [--persist-to 경로]]',
   unblock: '<email> [--yes] [--local [--persist-to 경로]]',
   warn: '<email> [--clear] [--yes] [--local [--persist-to 경로]]',
@@ -312,6 +313,15 @@ async function githubUsageLine(run, now) {
 }
 
 async function runUsage(run, now, opts, print) {
+  if (opts.email !== null) {
+    const rows = await run(SQL.findUser(opts.email))
+    if (rows.length === 0) {
+      print(`계정이 없습니다: ${opts.email}`)
+      return 3
+    }
+    print(`id ${rows[0].id} · 가입 ${utcDay(rows[0].created_at)}`)
+    return 0
+  }
   const t = now()
   const summary = (await run(SQL.usageSummary(t)))[0]
   print(`오늘(UTC ${utcDay(t)}) 가입: 관문 ${summary.gate_today} · 실제 ${summary.created_today}`)

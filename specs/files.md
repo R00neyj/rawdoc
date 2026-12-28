@@ -972,7 +972,7 @@ GitHub 연결 상태와 경로 계산
 |---|---|
 |`src/types/d3-force-3d.d.ts`|3D 지도 배치 계산 도구의 사용법을 적어 둔 선언|
 
-## `worker/` 서버 (90)
+## `worker/` 서버 (92)
 
 rawdoc.app 서버. 로그인, 문서 저장, 공유, 실시간 편집, 알림을 맡음
 
@@ -982,6 +982,8 @@ rawdoc.app 서버. 로그인, 문서 저장, 공유, 실시간 편집, 알림을
 |`worker/accessRequestNotifications.ts`|권한 요청이 오면 소유자 알림함에 줄을 넣고 기기 푸시를 보냄|
 |`worker/accessRequests.ts`|링크로 문서를 보는 사람의 권한 요청 상태·보내기·취소를 처리함|
 |`worker/account.ts`|계정 정보 미리 보기와 계정 삭제를 처리함|
+|`worker/adminPage.ts`|운영자 계정만 볼 수 있는 관리자 화면 `/admin` 을 만들고 다른 계정은 없는 페이지로 돌려보냄|
+|`worker/adminStats.ts`|관리자 화면에 쓸 사용자·가입·문서 수와 저장 용량을 모으고 글로 바꿈|
 |`worker/apiTokens.ts`|명령줄 도구용 접속 열쇠를 발급·조회·폐기하고 확인함|
 |`worker/attachmentGc.ts`|어느 문서에도 안 쓰이는 오래된 첨부 그림을 매일 지움|
 |`worker/attachments.ts`|이미지 첨부를 올리고 내려받으며 계정별 저장 한도를 지킴|

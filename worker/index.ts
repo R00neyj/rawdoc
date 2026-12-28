@@ -13,6 +13,7 @@ import {
   isLiveOAuthQuery,
   oauthLoginReturn,
 } from './oauthConsent'
+import { handleAdminPage } from './adminPage'
 import { handleLimitsPage } from './limitsPage'
 import {
   handleCreateDoc,
@@ -475,6 +476,7 @@ async function handleRequest(request: Request, env: Env, ctx: ExecutionContext, 
           return errorResponse('internal', 500)
         }
       }
+      if (url.pathname === '/admin') return handleAdminPage(request, env)
       if (url.pathname === '/limits') {
         return handleLimitsPage(request, env)
       }

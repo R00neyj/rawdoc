@@ -326,6 +326,7 @@ worker/
   origin.ts              로컬 인증 모드·개발 우회·`Origin` 판정 (F-2033)
   loginPage.ts providerLogos.ts   `/login` 페이지, 제공자 공식 로고 (F-2033). `/login?oauth_query=` 는 앱 연결 이어가기 (F-4010)
   limitsPage.ts          `/limits` 쓰기 한도 공개 안내 페이지 — 스크립트 없음, noindex (F-2147)
+  adminPage.ts adminStats.ts   `/admin` 운영자 전용 합계 보기 — 권한 판별·화면, D1 집계 (F-4019)
   oauthServer.ts         `@better-auth/oauth-provider` 인가 서버 설정·AS 메타데이터·클라이언트 등록 하루 관문·만료 행 정리 (F-4009)
   oauthConsent.ts oauthPages.ts oauthClientLabel.ts   로그인 이어가기(`oauth_query` 상한 1,700자, 오류 주소 포함 850자)·동의 처리 `POST /api/oauth/consent`·`/oauth/consent`·`/oauth/error` 화면·앱 이름 다듬기 (F-4010)
   mcpAuth.ts connectedApps.ts openaiChallenge.ts   `/mcp` 접근 토큰 검사·보호 자원 메타데이터, `/api/connected-apps` 목록·끊기, OpenAI 도메인 확인 (F-4011)
@@ -362,7 +363,7 @@ scripts/admin-github.mjs                              GitHub 기능 켜기·끄�
 
 - 배포: GitHub `deploy` 브랜치에 올리면 Cloudflare Workers Builds 가 `npm run build` → `npx wrangler deploy`. `deploy` 는 로컬 `verify:full` 을 통과한 main 커밋만 가리킨다(`git push origin <sha>:deploy`). main push 는 GitHub Actions `ci.yml`(린트·타입·단위·빌드)만. D1 원격 마이그레이션은 자동화하지 않고 배포 전에 손으로 (2026-09-15)
 - 배포 주소: `rawdoc.app` 하나 (커스텀 도메인). `workers_dev`·`preview_urls` 는 끈다 — IndexedDB·서비스 워커가 출처별로 갈라지지 않게
-- 경로: `/api/*` 는 로그인(better-auth 세션 쿠키, Worker 가 판정 — F-2033). `/login` 은 Worker 가 만드는 로그인 페이지(스크립트 없음, F-2033). `/limits` 는 Worker 가 만드는 공개 안내 페이지(스크립트 없음, noindex, F-2147). `/` 는 쿠키로 갈리는 워커 분기(F-271), `/welcome` 은 언제나 랜딩(F-2051, canonical 은 `/`). 비`GET` `/api/*` 는 라우트 표 앞에서 `Origin` 을 검사한다(403 `forbidden_origin`, F-2033 5.4). `/pub/*` 는 로그인 없이 읽기만(쓰기 메서드 405). 나머지는 정적 자산, 없는 경로는 `404.html` (`wrangler.jsonc` 의 `not_found_handling: "404-page"`, F-272 7장. 그전에는 `index.html` 이었다). 사이트 페이지(`/changelog`·`/help`·`/privacy`·`/terms`·`/guides/*`)는 빌드가 낸 평평한 `{경로}.html` 정적 자산이다
+- 경로: `/api/*` 는 로그인(better-auth 세션 쿠키, Worker 가 판정 — F-2033). `/login` 은 Worker 가 만드는 로그인 페이지(스크립트 없음, F-2033). `/limits` 는 Worker 가 만드는 공개 안내 페이지(스크립트 없음, noindex, F-2147). `/admin` 은 선택 비밀 `ADMIN_USER_IDS`(쉼표로 나눈 user id)에 든 계정만 보는 합계 화면이고, 그 밖의 계정·비밀 없음은 없는 경로와 같은 404(F-4019). `/` 는 쿠키로 갈리는 워커 분기(F-271), `/welcome` 은 언제나 랜딩(F-2051, canonical 은 `/`). 비`GET` `/api/*` 는 라우트 표 앞에서 `Origin` 을 검사한다(403 `forbidden_origin`, F-2033 5.4). `/pub/*` 는 로그인 없이 읽기만(쓰기 메서드 405). 나머지는 정적 자산, 없는 경로는 `404.html` (`wrangler.jsonc` 의 `not_found_handling: "404-page"`, F-272 7장. 그전에는 `index.html` 이었다). 사이트 페이지(`/changelog`·`/help`·`/privacy`·`/terms`·`/guides/*`)는 빌드가 낸 평평한 `{경로}.html` 정적 자산이다
 - 앱 해시 경로에 `#/trash` — 휴지통 화면 S-10 (`hashRoute.ts`, F-2145)
 - 휴지통(F-3021): D1 `docs` 질의는 `deleted_at` 을 거르거나 `trashFilter` 허용 목록(`tests/worker/trashFilter.test.ts`)에 있다 (F-3022). 휴지통 행을 읽은 DocRoom 은 4404 로 닫고 저장소는 남긴 채 `DocRoomHost.retire` 로 인스턴스를 버린다 — 복원 뒤 같은 계보로 이어진다 (F-3022 6장)
 - `/api/trash` 넷: `GET`(목록)·`DELETE`(비우기)·`POST /api/trash/:id/restore`·`DELETE /api/trash/:id`(영구 삭제). 영구 삭제 D1 쓰기는 문서 수와 무관하게 16문장 한 batch, DO 방·R2 는 `purge_jobs` 로 (F-3023)

@@ -8,6 +8,8 @@ import { GITHUB_LOGO_SVG, GOOGLE_LOGO_SVG } from './providerLogos'
 export type LoginReturn = { hash: string; successUrl: string; failureUrl: string }
 
 export function loginReturn(raw: string | null): LoginReturn {
+  // 상수 하나와의 일치만 받는다 — 열린 리다이렉트가 생기지 않는다 (F-4019 2장 3)
+  if (raw === '/admin') return { hash: raw, successUrl: '/admin', failureUrl: '/login?return=%2Fadmin' }
   if (isLoginReturnHash(raw)) {
     return { hash: raw, successUrl: `/${raw}`, failureUrl: `/login?return=${encodeURIComponent(raw)}` }
   }

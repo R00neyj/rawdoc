@@ -66,6 +66,14 @@ describe('F-2033 U26 loginReturn', () => {
   })
 })
 
+describe('F-4019 A4 loginReturn /admin', () => {
+  it("정확히 '/admin' 만 /admin 으로 돌아간다", () => {
+    expect(loginReturn('/admin')).toEqual({ hash: '/admin', successUrl: '/admin', failureUrl: '/login?return=%2Fadmin' })
+    const empty = { hash: '', successUrl: '/?app=1', failureUrl: '/login' }
+    for (const raw of ['/admin/', '/admin?x', '//admin', '/Admin', '/admin#x']) expect(loginReturn(raw)).toEqual(empty)
+  })
+})
+
 describe('F-2033 U27 로그인 페이지 틀', () => {
   it('스크립트 없는 완결 HTML, 문구·클래스·폼', async () => {
     const { res, html } = await page('#/d/"<x>', null)
